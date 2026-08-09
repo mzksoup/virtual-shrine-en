@@ -1,0 +1,725 @@
+<title>バーチャル神社 en — 体験プロトタイプ</title>
+<style>
+  :root{
+    --ground:#EDEAE1;
+    --ground-deep:#DDD8CB;
+    --panel:#F5F3EC;
+    --ink:#2A2620;
+    --ink-soft:#5C564A;
+    --accent:#A6432F;
+    --accent-soft:#C97D68;
+    --gold:#9C7B2E;
+    --line:#C7C0AF;
+    --shadow: 0 18px 40px -22px rgba(42,38,32,0.35);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#14151B;
+      --ground-deep:#1D1F27;
+      --panel:#1A1B22;
+      --ink:#E8E4D8;
+      --ink-soft:#A9A392;
+      --accent:#D8654C;
+      --accent-soft:#B4483A;
+      --gold:#C7A344;
+      --line:#33353F;
+      --shadow: 0 18px 44px -20px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#14151B; --ground-deep:#1D1F27; --panel:#1A1B22;
+    --ink:#E8E4D8; --ink-soft:#A9A392; --accent:#D8654C; --accent-soft:#B4483A;
+    --gold:#C7A344; --line:#33353F; --shadow: 0 18px 44px -20px rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"]{
+    --ground:#EDEAE1; --ground-deep:#DDD8CB; --panel:#F5F3EC;
+    --ink:#2A2620; --ink-soft:#5C564A; --accent:#A6432F; --accent-soft:#C97D68;
+    --gold:#9C7B2E; --line:#C7C0AF; --shadow: 0 18px 40px -22px rgba(42,38,32,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+      var(--ground);
+    color:var(--ink);
+    font-family:"Yu Gothic","YuGothic","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+  h1,h2,h3{
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+    font-weight:600;
+    text-wrap:balance;
+    margin:0;
+  }
+  p{ margin:0; line-height:1.9; }
+  button{ font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden;
+    clip:rect(0 0 0 0); white-space:nowrap;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+
+  /* ---- shell ---- */
+  #shell{
+    max-width:920px;
+    margin:0 auto;
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+  }
+  header.topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding:28px clamp(20px,4vw,40px) 0;
+  }
+  .wordmark{
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+    font-size:15px;
+    letter-spacing:0.12em;
+    color:var(--ink-soft);
+  }
+  .wordmark b{ color:var(--accent); font-weight:600; }
+  .cord{
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+  .knot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--line);
+    transition: background .5s ease, transform .5s ease;
+  }
+  .knot.done{ background:var(--gold); }
+  .knot.active{ background:var(--accent); transform:scale(1.35); }
+
+  main#stage{
+    flex:1;
+    display:flex;
+    align-items:center;
+    padding:clamp(24px,5vw,56px) clamp(20px,4vw,40px) 64px;
+  }
+  .scene{
+    width:100%;
+    display:grid;
+    grid-template-columns: minmax(0,1fr);
+    gap:28px;
+    animation: rise .6s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(14px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .scene[data-align="left"]{ justify-items:start; text-align:left; }
+  .eyebrow{
+    font-size:13px;
+    letter-spacing:0.16em;
+    color:var(--accent);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:20px; height:1px; background:var(--accent);
+  }
+  .scene h2{ font-size:clamp(26px,4vw,36px); }
+  .lede{ color:var(--ink-soft); max-width:52ch; font-size:16px; }
+
+  .icon-plate{
+    width:88px; height:88px;
+    border-radius:4px;
+    display:grid; place-items:center;
+    background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+  }
+  .icon-plate svg{ width:44px; height:44px; stroke:var(--accent); }
+
+  .cta{
+    appearance:none;
+    border:1px solid var(--accent);
+    background:var(--accent);
+    color:#F8EFE8;
+    padding:14px 30px;
+    font-size:15px;
+    letter-spacing:0.04em;
+    border-radius:2px;
+    cursor:pointer;
+    transition:background .2s ease, transform .15s ease, box-shadow .2s ease;
+    box-shadow: var(--shadow);
+  }
+  .cta:hover{ background:var(--accent-soft); border-color:var(--accent-soft); }
+  .cta:active{ transform:translateY(1px); }
+  .cta:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+  .cta.ghost{
+    background:transparent; color:var(--ink); border-color:var(--line);
+    box-shadow:none;
+  }
+  .cta.ghost:hover{ border-color:var(--accent); color:var(--accent); }
+  .cta:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .row{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+
+  /* ---- torii ---- */
+  .torii-stage{
+    position:relative;
+    width:100%;
+    display:grid;
+    place-items:center;
+    padding:40px 0 8px;
+  }
+  .torii-svg{ width:min(360px,70vw); height:auto; stroke:var(--accent); }
+  .torii-title{ font-size:clamp(30px,5.5vw,46px); text-align:center; }
+  .torii-sub{ color:var(--ink-soft); text-align:center; max-width:46ch; margin:14px auto 30px; }
+
+  /* ---- temizuya ---- */
+  .ladle-wrap{
+    position:relative;
+    width:200px; height:200px;
+    display:grid; place-items:center;
+  }
+  .ladle-btn{
+    width:150px; height:150px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--panel);
+    display:grid; place-items:center;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .ladle-btn svg{ width:56px; height:56px; stroke:var(--accent); transition:transform .5s ease; }
+  .ladle-btn.tilt svg{ transform:rotate(28deg) translateY(-4px); }
+  .ripple{
+    position:absolute; inset:0; border-radius:50%;
+    border:1px solid var(--gold); opacity:0;
+    pointer-events:none;
+  }
+  .ripple.play{ animation: ripple 1.1s ease-out; }
+  @keyframes ripple{
+    from{ opacity:.55; transform:scale(.6); }
+    to{ opacity:0; transform:scale(1.9); }
+  }
+  .hint{ font-size:13px; color:var(--ink-soft); }
+
+  /* ---- haiden ---- */
+  .haiden-steps{ display:flex; gap:8px; }
+  .haiden-step-dot{
+    flex:1; height:3px; background:var(--line); border-radius:2px; overflow:hidden;
+  }
+  .haiden-step-dot span{ display:block; height:100%; width:0; background:var(--gold); transition:width .4s ease; }
+  .haiden-step-dot.filled span{ width:100%; }
+  .bow-plate{
+    width:120px; height:120px; border-radius:4px;
+    background:var(--panel); border:1px solid var(--line);
+    display:grid; place-items:center; box-shadow:var(--shadow);
+  }
+  .bow-plate svg{ width:60px; height:60px; stroke:var(--accent); transition:transform .35s ease; }
+  .bow-plate.bow svg{ transform:rotate(18deg) translateY(6px); transform-origin:50% 80%; }
+  .bow-plate.clap svg{ transform:scale(0.92); }
+  .action-label{ font-size:14px; color:var(--ink-soft); }
+
+  .form-block{ width:100%; max-width:560px; display:flex; flex-direction:column; gap:16px; }
+  label.field-label{ font-size:13px; letter-spacing:.06em; color:var(--ink-soft); }
+  textarea{
+    width:100%; min-height:96px; resize:vertical;
+    background:var(--panel); border:1px solid var(--line); border-radius:3px;
+    color:var(--ink); padding:14px 16px; font-size:16px; font-family:inherit; line-height:1.7;
+  }
+  textarea:focus-visible, input:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .chip-grid{ display:flex; flex-wrap:wrap; gap:10px; }
+  .chip{
+    appearance:none; border:1px solid var(--line); background:var(--panel);
+    color:var(--ink); padding:10px 16px; border-radius:20px; cursor:pointer; font-size:14px;
+    transition:all .15s ease;
+  }
+  .chip[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); color:var(--accent); }
+  .chip:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+  /* ---- ema ---- */
+  .episode-card{
+    width:100%; max-width:600px;
+    background:var(--panel); border:1px solid var(--line); border-radius:3px;
+    padding:26px 28px; box-shadow:var(--shadow);
+    position:relative;
+  }
+  .dummy-tag{
+    display:inline-block; font-size:11px; letter-spacing:.08em;
+    color:var(--accent); border:1px solid var(--accent); border-radius:2px;
+    padding:3px 8px; margin-bottom:14px;
+  }
+  .episode-org{ font-size:13px; color:var(--ink-soft); margin-bottom:6px; }
+  .episode-title{ font-size:20px; margin-bottom:10px; }
+  .episode-body{ color:var(--ink-soft); font-size:15px; }
+
+  .offer-block{ width:100%; max-width:560px; display:flex; flex-direction:column; gap:16px; }
+  .amount-display{
+    font-variant-numeric: tabular-nums;
+    font-size:34px; color:var(--gold); font-family:"Yu Mincho","YuMincho",serif;
+  }
+  input[type="range"]{
+    width:100%; accent-color:var(--gold); height:36px;
+  }
+  .coin-stage{
+    position:relative; height:64px; display:grid; place-items:end center;
+  }
+  .coin{
+    position:absolute; top:0; width:22px; height:22px; border-radius:50%;
+    background:var(--gold); opacity:0; overflow:hidden;
+  }
+  .coin svg{ display:block; width:100%; height:100%; stroke:var(--ground); }
+  .coin.drop{ animation: coindrop .7s cubic-bezier(.5,0,.7,1); }
+  @keyframes coindrop{
+    0%{ opacity:1; top:0; transform:scale(1) rotate(0); }
+    80%{ opacity:1; }
+    100%{ opacity:0; top:56px; transform:scale(.6) rotate(220deg); }
+  }
+  .disclaimer{
+    font-size:12.5px; color:var(--ink-soft); border-left:2px solid var(--line); padding-left:12px;
+  }
+
+  /* ---- feedback ---- */
+  .feedback-options{ display:flex; gap:12px; flex-wrap:wrap; }
+  .fb-btn{
+    flex:1; min-width:140px;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:3px; padding:16px 14px; cursor:pointer; text-align:left;
+    transition:all .15s ease;
+  }
+  .fb-btn[aria-pressed="true"]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .fb-btn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .fb-btn .fb-label{ font-size:15px; }
+
+  /* ---- thanks / summary ---- */
+  .summary-card{
+    width:100%; max-width:520px;
+    border:1px solid var(--gold);
+    background:var(--panel);
+    border-radius:3px;
+    padding:30px 32px;
+    box-shadow:var(--shadow);
+  }
+  .summary-row{
+    display:flex; justify-content:space-between; gap:16px;
+    padding:10px 0; border-bottom:1px solid var(--line); font-size:14px;
+  }
+  .summary-row:last-child{ border-bottom:none; }
+  .summary-row .k{ color:var(--ink-soft); }
+  .summary-row .v{ text-align:right; max-width:60%; }
+
+  /* ---- ema wall ---- */
+  .ema-wall{
+    width:100%; max-width:560px;
+    border-top:3px solid var(--gold);
+    padding:22px 8px 6px;
+    display:flex; flex-wrap:wrap; gap:14px;
+    justify-content:center; align-items:flex-start;
+  }
+  .ema-plaque{
+    width:118px; padding:24px 10px 14px;
+    background:var(--panel2, var(--panel));
+    clip-path:polygon(0 16%, 50% 0, 100% 16%, 100% 100%, 0 100%);
+    font-size:11px; line-height:1.6; color:var(--ink-soft);
+    text-align:center;
+  }
+  .ema-plaque::before{
+    content:""; display:block; width:5px; height:5px; border-radius:50%;
+    background:var(--ink-soft); opacity:.4; margin:0 auto 8px;
+  }
+  .ema-plaque.mine{
+    width:150px;
+    background:var(--panel);
+    box-shadow:inset 0 0 0 1px var(--gold);
+    font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+    font-size:13px; color:var(--ink);
+  }
+  .ema-plaque.mine::before{ background:var(--accent); opacity:.8; }
+  .ema-wall-close{
+    font-size:14px; color:var(--ink-soft); text-align:center; margin-top:4px;
+  }
+
+  @media (max-width:520px){
+    header.topbar{ padding:18px 20px 0; gap:14px; }
+    .wordmark .suffix{ display:none; }
+    main#stage{ padding:20px 18px 56px; }
+    .scene{ gap:22px; }
+    .icon-plate{ width:72px; height:72px; }
+    .icon-plate svg{ width:36px; height:36px; }
+    .cta{ width:100%; text-align:center; padding:15px 20px; }
+    .chip{ padding:12px 18px; }
+    .feedback-options{ flex-direction:column; }
+    .fb-btn{ min-width:0; }
+    .episode-card{ padding:20px 18px; }
+    .summary-card{ padding:22px 20px; }
+    .ema-wall{ gap:10px; }
+    .ema-plaque{ width:104px; }
+    .ema-plaque.mine{ width:136px; }
+  }
+</style>
+
+<div id="shell">
+  <header class="topbar">
+    <div class="wordmark">バーチャル神社 <b>en</b><span class="suffix"> ・体験プロトタイプ</span></div>
+    <div class="cord" id="cord" role="img" aria-label="進行状況"></div>
+  </header>
+  <main id="stage"></main>
+</div>
+
+<script>
+(function(){
+  var STEPS = ["torii","temizuya","haiden","ema","feedback","thanks"];
+  var PROGRESS_STEPS = 6; // summary は進行ドットに含めない
+
+  var CATEGORIES = [
+    { id:"health", label:"健康" },
+    { id:"family", label:"家族" },
+    { id:"education", label:"教育" },
+    { id:"environment", label:"環境" },
+    { id:"community", label:"地域" },
+    { id:"disaster", label:"災害" }
+  ];
+
+  var EPISODES = {
+    health: { org:"架空団体・ひだまり訪問看護会", title:"山あいの集落を、週に一度たずねる", body:"車で片道一時間かかる集落に、看護師が一人で通う。血圧を測り、薬を並べ替え、少しだけ長く世話話をする。「来てくれる日を指折り数えている」と話す利用者が多いという。" },
+    family: { org:"架空団体・そだちの家", title:"晩ごはんの灯りが消えない場所を", body:"ひとり親家庭の子どもたちが、学校帰りに立ち寄れる台所を開いている。宿題を見る大人がいて、あたたかい汁物がある。特別なことではなく、ただ「灯りがついている」ことを大事にしている。" },
+    education: { org:"架空団体・つぎのページ", title:"読み終えた本が、次の子の一冊になる", body:"卒業した先輩たちの教科書や参考書を回収し、必要な家庭に無償で届ける。新品を買えない年は誰にでもある。中古でも、開けば同じ内容が書いてある、という考え方から始まった。" },
+    environment: { org:"架空団体・うみべ会議", title:"波打ち際を、月に一度歩く", body:"漂着ごみを拾いながら、砂浜の生きものの記録も取っている。地味な作業だが、十年続けたことで、以前は姿を消していた貝が戻ってきた区画がある。続けることでしか見えない変化がある。" },
+    community: { org:"架空団体・まちの縁側", title:"人口が減った町の、縁側を守る", body:"空き家の一角を借りて、誰でも座れる縁側を作った。お茶を飲みに来るだけでもいい。用事がなくても顔を合わせる場所が一つあると、町の空気が変わることを知っている人たちがいる。" },
+    disaster: { org:"架空団体・明日の灯", title:"停電の夜に、まず灯りを届ける", body:"被災直後の数日は、情報より先に「灯り」が要ることが多い。ソーラーランタンと簡易コンロを詰めた箱を、現地の集会所にまとめて置いてもらう。次に動く人たちのための、最初の一歩を作っている。" }
+  };
+
+  var state = {
+    step: 0,
+    haidenStep: 0, // 0..3: 一拝/二拝/二拍手/一拝
+    wishText: "",
+    category: null,
+    amount: 500,
+    feedback: null,
+    comment: ""
+  };
+
+  var stageEl = document.getElementById("stage");
+  var cordEl = document.getElementById("cord");
+
+  function renderCord(){
+    cordEl.innerHTML = "";
+    for (var i=0;i<PROGRESS_STEPS;i++){
+      var k = document.createElement("span");
+      k.className = "knot" + (i < state.step ? " done" : "") + (i === state.step ? " active" : "");
+      cordEl.appendChild(k);
+    }
+  }
+
+  function go(stepIndex){
+    state.step = stepIndex;
+    render();
+  }
+
+  function icon(name){
+    var icons = {
+      torii: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="18" x2="56" y2="18"/><line x1="6" y1="24" x2="58" y2="24"/><line x1="16" y1="24" x2="16" y2="56"/><line x1="48" y1="24" x2="48" y2="56"/><line x1="32" y1="18" x2="32" y2="24"/></svg>',
+      ladle: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="24" cy="26" r="12"/><line x1="34" y1="34" x2="54" y2="54"/></svg>',
+      bow: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="14" r="6"/><path d="M20 46 L32 22 L44 46"/><line x1="24" y1="46" x2="40" y2="46"/></svg>',
+      clap: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 44 C18 30 24 20 30 16"/><path d="M46 44 C46 30 40 20 34 16"/><line x1="24" y1="44" x2="40" y2="44"/></svg>',
+      ema: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linejoin="round"><path d="M14 20 L50 20 L50 50 L32 58 L14 50 Z"/><line x1="32" y1="10" x2="32" y2="20"/><circle cx="32" cy="8" r="2.2" fill="currentColor" stroke="none"/></svg>',
+      coin: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2"><circle cx="32" cy="32" r="20"/><rect x="26" y="26" width="12" height="12"/></svg>',
+      seal: '<svg viewBox="0 0 64 64" fill="none" stroke-width="2.2" stroke-linejoin="round"><rect x="14" y="14" width="36" height="36" rx="2"/><line x1="24" y1="32" x2="40" y2="32"/><line x1="32" y1="24" x2="32" y2="40"/></svg>'
+    };
+    return icons[name] || "";
+  }
+
+  function el(html){
+    var wrap = document.createElement("div");
+    wrap.innerHTML = html.trim();
+    return wrap.firstElementChild;
+  }
+
+  // ---------- scene renderers ----------
+
+  function sceneTorii(){
+    var s = el(
+      '<section class="scene" data-align="center" style="justify-items:center;text-align:center;">' +
+        '<div class="torii-stage">' +
+          '<svg class="torii-svg" viewBox="0 0 200 140" fill="none" stroke-width="4" stroke-linecap="round">' +
+            '<line x1="20" y1="46" x2="180" y2="46"/>' +
+            '<line x1="12" y1="58" x2="188" y2="58"/>' +
+            '<line x1="46" y1="58" x2="46" y2="128"/>' +
+            '<line x1="154" y1="58" x2="154" y2="128"/>' +
+            '<line x1="100" y1="46" x2="100" y2="58"/>' +
+          '</svg>' +
+        '</div>' +
+        '<h1 class="torii-title">バーチャル神社 en</h1>' +
+        '<p class="torii-sub">手水舎で心を整え、拝殿で願いを言葉にする。<br>参拝のあと、あなたの気持ちがどう動くかを確かめる、小さな実験です。</p>' +
+        '<button class="cta" id="startBtn">参拝をはじめる</button>' +
+      '</section>'
+    );
+    s.querySelector("#startBtn").addEventListener("click", function(){ go(1); });
+    return s;
+  }
+
+  function sceneTemizuya(){
+    var s = el(
+      '<section class="scene" data-align="center" style="justify-items:center;text-align:center;">' +
+        '<div class="eyebrow">STEP 1 ・ 手水舎</div>' +
+        '<h2>柄杓を傾け、心を整える</h2>' +
+        '<p class="lede">言葉はまだいらない所作です。柄杓に触れて、水を流してください。</p>' +
+        '<div class="ladle-wrap">' +
+          '<div class="ripple" id="ripple"></div>' +
+          '<button class="ladle-btn" id="ladleBtn" aria-label="柄杓を傾ける">' + icon("ladle") + '</button>' +
+        '</div>' +
+        '<p class="hint" id="ladleHint">柄杓をクリックしてください</p>' +
+      '</section>'
+    );
+    var btn = s.querySelector("#ladleBtn");
+    var ripple = s.querySelector("#ripple");
+    var hint = s.querySelector("#ladleHint");
+    var used = false;
+    btn.addEventListener("click", function(){
+      if (used) return;
+      used = true;
+      btn.classList.add("tilt");
+      ripple.classList.add("play");
+      hint.textContent = "清めが済みました。拝殿へ進みます…";
+      setTimeout(function(){ go(2); }, 1200);
+    });
+    return s;
+  }
+
+  function sceneHaiden(){
+    var haidenSteps = [
+      { label:"一拝", desc:"深くお辞儀をします", type:"bow" },
+      { label:"二拝", desc:"もう一度深くお辞儀をします", type:"bow" },
+      { label:"二拍手", desc:"胸の前で二回、手を合わせます", type:"clap" },
+      { label:"一拝", desc:"最後に深くお辞儀をします", type:"bow" }
+    ];
+    var dotsHtml = haidenSteps.map(function(_, i){
+      return '<div class="haiden-step-dot' + (i < state.haidenStep ? " filled" : "") + '"><span></span></div>';
+    }).join("");
+
+    var s = el(
+      '<section class="scene" data-align="left">' +
+        '<div class="eyebrow">STEP 2 ・ 拝殿</div>' +
+        '<h2>二拝二拍手一拝</h2>' +
+        '<div class="haiden-steps" style="width:100%;max-width:420px;">' + dotsHtml + '</div>' +
+        '<div id="haidenBody"></div>' +
+      '</section>'
+    );
+
+    var body = s.querySelector("#haidenBody");
+
+    function renderHaidenBody(){
+      body.innerHTML = "";
+      var showForm = state.haidenStep >= haidenSteps.length;
+      if (!showForm){
+        var cur = haidenSteps[state.haidenStep];
+        var block = el(
+          '<div class="row" style="flex-direction:column;align-items:flex-start;gap:18px;margin-top:22px;">' +
+            '<div class="bow-plate ' + (cur.type === "bow" ? "bow" : "clap") + '">' + icon(cur.type) + '</div>' +
+            '<div>' +
+              '<div style="font-size:19px;margin-bottom:4px;">' + cur.label + '</div>' +
+              '<div class="action-label">' + cur.desc + '</div>' +
+            '</div>' +
+            '<button class="cta" id="haidenNext">' + cur.label + 'をおこなう</button>' +
+          '</div>'
+        );
+        block.querySelector("#haidenNext").addEventListener("click", function(){
+          state.haidenStep++;
+          renderHaidenBody();
+          s.querySelector(".haiden-steps").outerHTML = '<div class="haiden-steps" style="width:100%;max-width:420px;">' + haidenSteps.map(function(_, i){
+            return '<div class="haiden-step-dot' + (i < state.haidenStep ? " filled" : "") + '"><span></span></div>';
+          }).join("") + '</div>';
+        });
+        body.appendChild(block);
+      } else {
+        var form = el(
+          '<div class="form-block" style="margin-top:22px;">' +
+            '<div>' +
+              '<label class="field-label" for="wishInput">今日の願い</label>' +
+              '<textarea id="wishInput" placeholder="例）家族が健康に過ごせますように">' + state.wishText + '</textarea>' +
+            '</div>' +
+            '<div>' +
+              '<div class="field-label" style="margin-bottom:8px;">願いに近いテーマをひとつ選んでください</div>' +
+              '<div class="chip-grid" id="catGrid"></div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button class="cta" id="toEma" disabled>絵馬を奉納する</button>' +
+            '</div>' +
+          '</div>'
+        );
+        var grid = form.querySelector("#catGrid");
+        CATEGORIES.forEach(function(c){
+          var chip = el('<button type="button" class="chip" aria-pressed="' + (state.category === c.id) + '">' + c.label + '</button>');
+          chip.addEventListener("click", function(){
+            state.category = c.id;
+            Array.prototype.forEach.call(grid.children, function(ch){ ch.setAttribute("aria-pressed","false"); });
+            chip.setAttribute("aria-pressed","true");
+            updateNextBtn();
+          });
+          grid.appendChild(chip);
+        });
+        var wishInput = form.querySelector("#wishInput");
+        wishInput.addEventListener("input", function(){ state.wishText = wishInput.value; });
+        var nextBtn = form.querySelector("#toEma");
+        function updateNextBtn(){ nextBtn.disabled = !state.category; }
+        nextBtn.addEventListener("click", function(){ go(3); });
+        body.appendChild(form);
+      }
+    }
+    renderHaidenBody();
+    return s;
+  }
+
+  function sceneEma(){
+    var episode = state.category ? EPISODES[state.category] : null;
+    var catLabel = "";
+    CATEGORIES.forEach(function(c){ if (c.id === state.category) catLabel = c.label; });
+    var s = el(
+      '<section class="scene" data-align="left">' +
+        '<div class="eyebrow">STEP 3 ・ 絵馬奉納</div>' +
+        '<h2>' + (catLabel ? '「' + catLabel + '」を願ったあなたへ' : '願いに近い、ひとつの話') + '</h2>' +
+        '<p class="lede">あなたと同じ願いを、いま抱えている人がいます。<br><span style="font-size:13px;color:var(--ink-soft);">（実在の団体ではありません。動機づけを確かめるための、体験版だけの架空のお話です）</span></p>' +
+        '<div class="episode-card">' +
+          '<span class="dummy-tag">DUMMY ・ 体験版の架空エピソード</span>' +
+          (episode ? (
+            '<div class="episode-org">' + episode.org + '</div>' +
+            '<div class="episode-title">' + episode.title + '</div>' +
+            '<p class="episode-body">' + episode.body + '</p>'
+          ) : '<p class="episode-body">テーマが選ばれていません。</p>') +
+        '</div>' +
+        '<div class="offer-block">' +
+          '<label class="field-label" for="amountRange">御奉納の額（演出のみ・実際の決済は行われません）</label>' +
+          '<div class="amount-display" id="amountDisplay">¥' + state.amount.toLocaleString() + '</div>' +
+          '<input type="range" id="amountRange" min="100" max="3000" step="100" value="' + state.amount + '">' +
+          '<div class="coin-stage"><div class="coin" id="coinEl">' + icon("coin") + '</div></div>' +
+          '<div class="row"><button class="cta" id="offerBtn">' + icon("ema") + ' 奉納する</button></div>' +
+          '<p class="disclaimer">現在は体験版のため、実際の寄付・決済は行われません。ここで確かめたいのは「奉納したあと、寄付してみたい気持ちになるかどうか」です。</p>' +
+        '</div>' +
+      '</section>'
+    );
+    var range = s.querySelector("#amountRange");
+    var display = s.querySelector("#amountDisplay");
+    range.addEventListener("input", function(){
+      state.amount = parseInt(range.value, 10);
+      display.textContent = "¥" + state.amount.toLocaleString();
+    });
+    var offerBtn = s.querySelector("#offerBtn");
+    var coin = s.querySelector("#coinEl");
+    offerBtn.addEventListener("click", function(){
+      offerBtn.disabled = true;
+      coin.classList.add("drop");
+      setTimeout(function(){ go(4); }, 900);
+    });
+    return s;
+  }
+
+  function sceneFeedback(){
+    var options = [
+      { id:"positive", label:"寄付してみたい気持ちになった" },
+      { id:"neutral", label:"どちらとも言えない" },
+      { id:"negative", label:"あまりそう思わなかった" }
+    ];
+    var s = el(
+      '<section class="scene" data-align="left">' +
+        '<div class="eyebrow">STEP 4 ・ ひとこと</div>' +
+        '<h2>実際に寄付してみたい気持ちになりましたか</h2>' +
+        '<p class="lede">このPoCで一番確かめたい質問です。正直な反応を選んでください。</p>' +
+        '<div class="feedback-options" id="fbOptions"></div>' +
+        '<div class="form-block" style="margin-top:6px;">' +
+          '<label class="field-label" for="commentInput">よければひとこと（任意）</label>' +
+          '<textarea id="commentInput" placeholder="どの場面で気持ちが動いた／動かなかったか、など">' + state.comment + '</textarea>' +
+          '<div class="row"><button class="cta" id="submitFb" disabled>この体験を終える</button></div>' +
+        '</div>' +
+      '</section>'
+    );
+    var wrap = s.querySelector("#fbOptions");
+    options.forEach(function(o){
+      var b = el('<button type="button" class="fb-btn" aria-pressed="' + (state.feedback === o.id) + '"><div class="fb-label">' + o.label + '</div></button>');
+      b.addEventListener("click", function(){
+        state.feedback = o.id;
+        Array.prototype.forEach.call(wrap.children, function(ch){ ch.setAttribute("aria-pressed","false"); });
+        b.setAttribute("aria-pressed","true");
+        submitBtn.disabled = false;
+      });
+      wrap.appendChild(b);
+    });
+    var commentInput = s.querySelector("#commentInput");
+    commentInput.addEventListener("input", function(){ state.comment = commentInput.value; });
+    var submitBtn = s.querySelector("#submitFb");
+    submitBtn.addEventListener("click", function(){ go(6); });
+    return s;
+  }
+
+  function sceneEmaWall(){
+    var otherWishes = [
+      "母の腰痛が、少しでもよくなりますように",
+      "春、第一志望に合格できますように",
+      "浜に貝が戻ってきますように",
+      "町に子どもの声が増えますように",
+      "今年は水害がありませんように"
+    ];
+    var wallHtml = otherWishes.slice(0,2).map(function(w){
+      return '<div class="ema-plaque">' + w + '</div>';
+    }).join("") +
+      '<div class="ema-plaque mine">' + (state.wishText || "（願いは書かれませんでした）") + '</div>' +
+      otherWishes.slice(2).map(function(w){
+        return '<div class="ema-plaque">' + w + '</div>';
+      }).join("");
+    var s = el(
+      '<section class="scene" data-align="center" style="justify-items:center;text-align:center;">' +
+        '<h2>あなたの絵馬は、掛けられました</h2>' +
+        '<div class="ema-wall" role="img" aria-label="絵馬掛けに、あなたの絵馬と他の絵馬が並んでいます">' + wallHtml + '</div>' +
+        '<p class="ema-wall-close">あなたの願いは、誰かの願いと隣り合っています。<br><span style="font-size:12px;">（並んでいる他の絵馬は、体験版の架空の願いです）</span></p>' +
+        '<button class="cta" id="wallNextBtn" style="margin-top:14px;">参拝を終える</button>' +
+      '</section>'
+    );
+    s.querySelector("#wallNextBtn").addEventListener("click", function(){ go(5); });
+    return s;
+  }
+
+  function sceneSummary(){
+    var catLabel = "-";
+    CATEGORIES.forEach(function(c){ if (c.id === state.category) catLabel = c.label; });
+    var fbLabelMap = { positive:"寄付してみたい気持ちになった", neutral:"どちらとも言えない", negative:"あまりそう思わなかった" };
+    var s = el(
+      '<section class="scene" data-align="center" style="justify-items:center;text-align:center;">' +
+        '<h2>ご縁をありがとうございました</h2>' +
+        '<p class="lede">今日の参拝の記録です。（このPoCでは保存されません）</p>' +
+        '<div class="summary-card">' +
+          '<div class="summary-row"><span class="k">願い</span><span class="v">' + (state.wishText || "（未入力）") + '</span></div>' +
+          '<div class="summary-row"><span class="k">テーマ</span><span class="v">' + catLabel + '</span></div>' +
+          '<div class="summary-row"><span class="k">御奉納</span><span class="v">¥' + state.amount.toLocaleString() + '（演出）</span></div>' +
+          '<div class="summary-row"><span class="k">動機づけ</span><span class="v">' + (fbLabelMap[state.feedback] || "-") + '</span></div>' +
+        '</div>' +
+        '<button class="cta ghost" id="restartBtn">もう一度はじめから見る</button>' +
+      '</section>'
+    );
+    s.querySelector("#restartBtn").addEventListener("click", function(){
+      state = { step:0, haidenStep:0, wishText:"", category:null, amount:500, feedback:null, comment:"" };
+      render();
+    });
+    return s;
+  }
+
+  var renderers = [sceneTorii, sceneTemizuya, sceneHaiden, sceneEma, sceneEmaWall, sceneFeedback, sceneSummary];
+
+  function render(){
+    stageEl.innerHTML = "";
+    stageEl.appendChild(renderers[state.step]());
+    renderCord();
+  }
+
+  render();
+})();
+</script>
